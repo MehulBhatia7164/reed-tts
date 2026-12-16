@@ -1,0 +1,32 @@
+Reed TTS
+Copyright (c) 2026 YOUR NAME
+
+Reed TTS is licensed under the GNU Affero General Public License v3.0 (see LICENSE).
+
+This product includes third-party work:
+
+1. Roamies — https://github.com/KenKaiii/Roamies
+   Copyright (c) Ken Kai and the Roamies contributors. AGPL-3.0.
+   The character drawing code in vendor/ (core.js, glass.js, jarvis.js, people.js, 10-dither.js),
+   and the characters themselves (EDITH, JARVIS, FRIDAY, Anime Girl, Sarah, Adrian, ...), come from Roamies.
+   Because that code is AGPL-3.0, Reed TTS as a whole is also AGPL-3.0.
+
+2. Piper (text-to-speech engine) — https://github.com/rhasspy/piper
+   MIT License. Downloaded from the Piper 2023.11.14-2 release; piper.exe is bundled in the installer.
+
+3. Piper voices — https://huggingface.co/rhasspy/piper-voices
+   NOT included in the installer; downloaded by the user inside the app.
+   Each voice has its own model card and license (training dataset terms apply). Check the card before
+   redistributing a voice. For example, en_US-hfc_female is CC BY-NC-SA 4.0 (non-commercial use only).
+   The "JARVIS" community voice comes from
+   https://huggingface.co/datasets/Laso244/jarvis-piper-checkpoints and is subject to its own terms.
+
+4. Fonts (in fonts/), SIL Open Font License 1.1:
+   - Doto (c) The Doto Project Authors — https://github.com/oliverlalan/Doto
+   - Martian Mono (c) The Martian Mono Project Authors — https://github.com/evilmartians/mono
+   License texts: fonts/OFL-Doto.txt, fonts/OFL-MartianMono.txt
+
+5. Electron (MIT) and electron-builder (MIT), used to build the app.
+
+Characters named after fictional AIs (JARVIS, FRIDAY, EDITH, GLaDOS, Ultron, ...) are fan-style looks; those names
+belong to their respective owners and Reed TTS is not affiliated with them.

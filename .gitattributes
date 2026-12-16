@@ -1,0 +1,16 @@
+# Normalise line endings in the repo
+* text=auto eol=lf
+*.bat text eol=crlf
+*.iss text eol=crlf
+
+# Binary files: never touch
+*.png binary
+*.ico binary
+*.woff2 binary
+*.exe binary
+*.onnx binary
+
+# Keep GitHub's language stats honest
+vendor/* linguist-vendored
+fonts/* linguist-vendored
+package-lock.json linguist-generated

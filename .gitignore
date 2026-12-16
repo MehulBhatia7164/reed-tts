@@ -1,0 +1,25 @@
+# dependencies
+node_modules/
+
+# build output
+dist/
+out/
+
+# downloaded at runtime / by setup (never commit these: they are large)
+voices/
+piper/
+piper.zip
+*.onnx
+*.onnx.json
+*.part
+
+# logs and OS junk
+npm-debug.log*
+*.log
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# editor
+.vscode/
+.idea/

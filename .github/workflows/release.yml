@@ -1,0 +1,24 @@
+# Builds the Windows installer when you push a tag like v1.0.0 and attaches it to a GitHub Release.
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run setup          # downloads piper.exe only (no voices)
+      - run: npm run build:dir
+      - name: Compile installer (Inno Setup)
+        shell: pwsh
+        run: & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" reed-tts.iss
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/installer/Reed-TTS-Setup.exe
+          generate_release_notes: true
