@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8">
+<style>
+html{height:100%;background:transparent} /* empty space lets clicks through to the app behind (see pet.js and main.js) */
+body{margin:0;overflow:hidden;width:240px;height:100%;font:13px "Segoe UI",sans-serif;user-select:none;text-align:center}
+body{cursor:grab;touch-action:none}
+body:active{cursor:grabbing}
+canvas{display:block;margin:0 auto -24px}
+button,#msg{background:#04191c;color:#e6fffa;border:1px solid #28c4b8;border-radius:6px;padding:4px 10px}
+#msg{position:absolute;top:6px;left:6px;right:6px;height:28px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;box-sizing:border-box}
+#bar{position:relative;display:flex;gap:6px;justify-content:center}
+button{cursor:pointer}
+button:active{cursor:pointer}
+</style>
+<canvas id="c"></canvas>
+<div id="msg"></div>
+<div id="bar"><button id="look">Look</button><button id="replay">Replay</button><button id="stop">Stop</button><button id="close">Hide</button></div>
+<script src="vendor/core.js"></script><script src="vendor/glass.js"></script><script src="vendor/jarvis.js"></script><script src="vendor/people.js"></script><script src="vendor/10-dither.js"></script><script src="look.js"></script><script src="pet.js"></script>

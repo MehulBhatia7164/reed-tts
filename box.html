@@ -1,0 +1,30 @@
+<!doctype html><meta charset="utf-8">
+<style>
+body{margin:0;height:100vh;box-sizing:border-box;border:1px solid #28c4b8;border-radius:10px;background:#04191c;color:#e6fffa;font:15px/1.7 "Segoe UI","Nirmala UI",sans-serif;overflow:hidden}
+div{height:100%;box-sizing:border-box;overflow:auto;padding:10px 14px}
+mark{background:#0e5c60;color:#fff;border-radius:3px}
+</style>
+<div id="t"></div>
+<script>
+const t = document.getElementById('t');
+let shown = '';
+// The word being spoken is marked; the rest of the text stays plain.
+api.on('text', ({ parts, now, word }) => {
+  const out = document.createDocumentFragment();
+  parts.forEach((p, i) => {
+    if (i !== now) out.append(p);
+    else {
+      let n = 0;
+      for (const piece of p.split(/(\s+)/)) {
+        if (piece && !/^\s+$/.test(piece) && n++ === word) { const m = document.createElement('mark'); m.textContent = piece; out.append(m); }
+        else out.append(piece);
+      }
+    }
+    out.append(' ');
+  });
+  t.replaceChildren(out);
+  const key = now + ':' + word;
+  if (key !== shown) t.querySelector('mark')?.scrollIntoView({ block: 'nearest' });
+  shown = key;
+});
+</script>

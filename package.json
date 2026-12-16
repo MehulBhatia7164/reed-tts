@@ -1,0 +1,28 @@
+{
+  "name": "reed-tts",
+  "productName": "Reed TTS",
+  "version": "1.0.0",
+  "description": "Select text anywhere, press Ctrl+Alt+S, and a desktop character reads it aloud. Offline, English and Hindi/Hinglish.",
+  "main": "main.js",
+  "license": "AGPL-3.0-only",
+  "author": "YOUR NAME",
+  "homepage": "https://github.com/YOUR-USERNAME/reeed-tts",
+  "repository": { "type": "git", "url": "git+https://github.com/YOUR-USERNAME/reeed-tts.git" },
+  "bugs": { "url": "https://github.com/YOUR-USERNAME/reeed-tts/issues" },
+  "scripts": {
+    "setup": "node setup.js",
+    "voices": "node voices-cli.js",
+    "check": "node check.js",
+    "start": "electron .",
+    "build:dir": "electron-builder --win --dir",
+    "build": "electron-builder --win"
+  },
+  "devDependencies": { "electron": "^38.0.0", "electron-builder": "^26.0.0" },
+  "build": {
+    "appId": "local.reedtts",
+    "productName": "Reed TTS",
+    "asar": false,
+    "files": ["**/*", "!voices/**", "!dist/**", "!.git*/**", "!docs/**", "!*.md", "!reed-tts.iss"],
+    "win": { "target": "nsis", "icon": "icon.ico" }
+  }
+}

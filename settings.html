@@ -1,0 +1,195 @@
+<!doctype html><meta charset="utf-8"><title>Reed TTS</title>
+<style>
+@font-face{font-family:Doto;src:url(fonts/doto.woff2);font-weight:100 900}
+@font-face{font-family:Mono;src:url(fonts/martian-mono.woff2);font-weight:100 800;font-stretch:75% 112.5%}
+:root{color-scheme:dark;--bg:oklch(20% .022 194);--rail:oklch(18% .019 195);--line:oklch(32% .023 194);--hi:oklch(63% .059 183);--fresh:#0a2a28;--accent:#78ffe2;--ink:#e8fffa;--dim:#8ab8b0}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:400 13px/1.5 Mono,monospace;font-stretch:87.5%;overflow:hidden;user-select:none}
+header{display:flex;align-items:center;gap:12px;padding:10px 18px;border-bottom:1px solid var(--line)}
+h1{margin:0;flex:1;font:900 28px Doto,monospace}
+button{font:inherit;color:var(--ink);background:transparent;border:2px solid var(--line);padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--hi)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button[aria-checked=true],button[aria-current=page]{border-color:var(--accent);background:var(--fresh);color:var(--accent)}
+#test{border-color:var(--accent);color:var(--accent)}
+.split{flex:1;display:flex;min-height:0}
+nav{width:132px;background:var(--rail);border-right:1px solid var(--line);padding:12px 8px;display:flex;flex-direction:column;gap:6px}
+nav button{text-align:left;border-color:transparent}
+#quit{margin-top:auto;border-color:var(--accent);color:var(--accent)}
+#quit:hover{background:var(--fresh)}
+main{flex:1;overflow:auto;padding:16px 20px}
+h2{font-size:13px;margin:0 0 10px}
+p{color:var(--dim);margin:8px 0 14px;overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{display:flex;flex-direction:column;align-items:center;padding:8px 6px 10px;border:1px solid var(--line);border-radius:8px;background:oklch(27% .027 192);font-weight:700;letter-spacing:.06em}
+.tile[aria-checked=true]{background:var(--fresh)}
+#tip{position:fixed;max-width:300px;padding:6px 10px;background:#061618;border:1px solid var(--hi);border-radius:8px;pointer-events:none}
+.row{display:grid;grid-template-columns:96px 1fr auto;gap:10px;align-items:center;margin-bottom:6px}
+select{font:inherit;color:var(--ink);background:var(--rail);border:2px solid var(--line);padding:5px 8px}
+select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#addHi{margin-bottom:4px}
+.list{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.dl{display:grid;grid-template-columns:1fr 64px 108px;gap:10px;align-items:center;margin-bottom:6px}
+.dl small{color:var(--dim)}
+progress{width:100%;height:6px;accent-color:var(--accent);grid-column:1/-1}
+.ok{color:var(--accent)}
+#dlbar{margin-bottom:12px}
+</style>
+<header><canvas id="avatar"></canvas><h1>Reed TTS</h1><button id="test">Test voice</button></header>
+<div class="split">
+<nav><button data-page="model" aria-current="page">Model</button><button data-page="voice">Voice</button><button data-page="speed">Speed</button><button data-page="download">Download</button><button id="quit">Quit</button></nav>
+<main>
+<section id="model"><h2>Model</h2><div class="grid" id="looks" role="radiogroup" aria-label="Model"></div></section>
+<section id="voice" hidden><h2>Voice for each character</h2><div id="cast"></div>
+<button id="addEn">Add voice</button>
+<h2 style="margin-top:16px">Hindi voice for each character</h2><div id="hi"></div>
+<button id="addHi">Add Hindi voice</button>
+<p id="note" role="status"></p></section>
+<section id="speed" hidden><h2>Speed: <span id="val"></span></h2><input type="range" id="rate" min="0.5" max="1.75" step="0.05" aria-label="Speed">
+<p>Select text anywhere and press Ctrl+Alt+S.</p><label><input type="checkbox" id="boot"> Start when Windows starts</label></section>
+<section id="download" hidden><h2>Download voices</h2>
+<p id="first" hidden>Welcome! Reed TTS needs at least one voice. The starter voices are downloading now. You can add more any time.</p>
+<p id="engine" hidden>The voice engine (piper.exe) is missing. Reinstall Reed TTS, or run <b>npm run setup</b> if you build from source.</p>
+<div id="dlbar"><button id="getStarter">Download starter</button> <button id="getAll">Download all missing</button></div>
+<div id="dlist"></div>
+<h2 style="margin-top:16px">Your own voices</h2>
+<button id="pick">Pick voice files...</button>
+<p id="dnote" role="status"></p>
+<p id="dir"></p><button id="change">Choose voices folder</button> <button id="open">Open folder</button></section>
+</main></div>
+<div id="tip" aria-hidden="true" hidden></div>
+<script src="vendor/core.js"></script><script src="vendor/glass.js"></script><script src="vendor/jarvis.js"></script><script src="vendor/people.js"></script><script src="vendor/10-dither.js"></script><script src="look.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const LOOKS = { classic: 'EDITH', jarvis: 'JARVIS', glayos: 'GlayOS', ultren: 'Ultron', jocasta: 'Jocasta', anime: 'Anime Girl', sarah: 'Sarah', adrian: 'Adrian', rita: 'FRIDAY' };
+let c, avatar;
+const set = o => { api.send('set', o); Object.assign(c, o); mark(); };
+function mark() {
+  for (const b of document.querySelectorAll('[role=radio]')) b.setAttribute('aria-checked', c[b.dataset.key] === b.dataset.value);
+  $('val').textContent = c.speed + 'x';
+}
+function radio(key, value, label) {
+  const b = document.createElement('button');
+  b.setAttribute('role', 'radio'); Object.assign(b.dataset, { key, value }); b.append(label);
+  b.onclick = () => set({ [key]: value });
+  return b;
+}
+// A live tile: waves on hover with a tip, cheers when picked.
+function tile(key, value, name, face, tipText, pick) {
+  const b = radio(key, value, ''), cv = document.createElement('canvas'), tip = $('tip');
+  b.className = 'tile'; b.append(cv, name);
+  const view = makeLook(cv, 104, 76, face, 0.5, false);
+  let waved = 0;
+  const show = () => {
+    tip.textContent = key !== 'look' && c[key] === value ? `${name} is selected.` : tipText;
+    tip.hidden = false;
+    const r = b.getBoundingClientRect();
+    tip.style.left = Math.min(r.left, innerWidth - tip.offsetWidth - 8) + 'px';
+    tip.style.top = (r.bottom + 6 + tip.offsetHeight > innerHeight ? r.top - tip.offsetHeight - 6 : r.bottom + 6) + 'px';
+    if (Date.now() - waved > 3500) { waved = Date.now(); view.act('wave'); }
+  };
+  b.onpointerenter = b.onfocus = () => { view.hot = true; show(); };
+  b.onpointerleave = b.onblur = () => { view.hot = false; tip.hidden = true; };
+  b.onclick = () => { if (c[key] === value) return; view.act('hype'); tip.hidden = true; pick(); };
+  return b;
+}
+const ACCENT = { en_US: 'American', en_GB: 'British' };
+const cap = x => x.replace(/^./, c => c.toUpperCase());
+// "en_US-ryan-high" -> "Ryan high"
+function nameOf(v) {
+  if (/^[a-z]{2}_[A-Z]{2}-/.test(v)) { const [, n, q] = v.split('-'); return cap(n) + (q && q !== 'medium' ? ' ' + q : ''); }
+  return cap(v.replace(/^hi_/, '').replace(/[-_]/g, ' '));
+}
+// One row per character, for each language: choose its voice and hear it.
+function rows(box, hindi) {
+  const ids = c.voices.filter(v => v.startsWith('hi_') === hindi);
+  if (!ids.length) return $(box).textContent = 'No voice here yet. Open the Download page.';
+  const key = hindi ? 'castHi' : 'cast';
+  $(box).replaceChildren(...Object.entries(LOOKS).map(([look, name]) => {
+    const row = document.createElement('div'), pick = document.createElement('select'), test = document.createElement('button');
+    row.className = 'row';
+    pick.setAttribute('aria-label', `${hindi ? 'Hindi voice' : 'Voice'} for ${name}`);
+    for (const v of ids) pick.add(new Option(ACCENT[v.split('-')[0]] ? `${nameOf(v)} (${ACCENT[v.split('-')[0]]})` : nameOf(v), v));
+    const want = c[key]?.[look] || (hindi && c.hi);
+    pick.value = ids.includes(want) ? want : ids[0];
+    pick.onchange = () => set({ [key]: { ...c[key], [look]: pick.value } });
+    test.textContent = 'Test'; test.setAttribute('aria-label', `Test ${name}'s ${hindi ? 'Hindi ' : ''}voice`);
+    test.onclick = () => api.send('test', { look, hindi });
+    row.append(name, pick, test);
+    return row;
+  }));
+}
+function voiceList() {
+  rows('cast', false); rows('hi', true);
+  mark();
+}
+api.get().then(cfg => {
+  c = cfg;
+  avatar = makeLook($('avatar'), 72, 54, c.look, 0.36);
+  for (const [id, name] of Object.entries(LOOKS)) {
+    $('looks').append(tile('look', id, name, id, `Switch me to ${name}, with ${name}'s own voice.`, () => {
+      avatar.set(id);
+      set({ look: id });
+    }));
+  }
+  $('rate').value = c.speed; $('boot').checked = c.boot; voiceList();
+});
+for (const n of document.querySelectorAll('nav button[data-page]')) n.onclick = () => showPage(n.dataset.page);
+$('rate').oninput = () => set({ speed: +$('rate').value });
+$('boot').onchange = () => set({ boot: $('boot').checked });
+$('change').onclick = async () => { await api.folder(); c = await api.get(); voiceList(); loadCatalog(); };
+for (const [id, hindi] of [['addEn', false], ['addHi', true]]) $(id).onclick = async () => {
+  $('note').textContent = await api.add(hindi); c = await api.get(); voiceList();
+};
+$('open').onclick = () => api.send('open');
+$('test').onclick = () => api.send('test');
+$('quit').onclick = () => api.send('quit');
+// ---- Download page ----
+let cat = null;
+const dlRows = {};
+function dlRow(v) {
+  const row = document.createElement('div'), name = document.createElement('div'), size = document.createElement('small'), btn = document.createElement('button'), bar = document.createElement('progress');
+  row.className = 'dl'; bar.max = 1; bar.hidden = true; bar.setAttribute('aria-label', `Download progress for ${v.label}`);
+  name.textContent = v.label + (v.starter ? ' *' : ''); size.textContent = '~' + v.mb + ' MB';
+  btn.onclick = () => {
+    const st = row.dataset.state;
+    if (st === 'busy') api.send('dl-cancel', v.id); else if (st === 'ok') api.send('dl-delete', v.id); else api.send('dl', [v.id]);
+  };
+  row.append(name, size, btn, bar);
+  dlRows[v.id] = { row, btn, bar, name };
+  return row;
+}
+function dlSet(id, state, p, error) {
+  const r = dlRows[id]; if (!r) return;
+  r.row.dataset.state = state;
+  r.btn.textContent = state === 'busy' ? 'Cancel' : state === 'ok' ? 'Delete' : 'Download';
+  r.bar.hidden = state !== 'busy'; r.bar.value = p || 0;
+  r.name.className = state === 'ok' ? 'ok' : '';
+  r.name.title = state === 'ok' ? 'Installed' : error || 'Not installed';
+  if (error) $('dnote').textContent = `${id}: ${error}`;
+}
+async function loadCatalog() {
+  cat = await api.catalog();
+  $('dir').textContent = 'Voices folder: ' + cat.dir;
+  $('engine').hidden = cat.engine;
+  $('dlist').replaceChildren(...cat.voices.map(dlRow));
+  for (const v of cat.voices) dlSet(v.id, v.state, v.p);
+  const n = cat.voices.filter(v => v.starter && v.state === 'missing').length;
+  $('getStarter').hidden = !n;
+}
+api.on('dl', async d => { dlSet(d.id, d.state, d.p, d.error); if (d.state === 'ok' || d.state === 'missing') { c = await api.get(); voiceList(); $('getStarter').hidden = cat?.voices.filter(v => v.starter && !dlRows[v.id].row.dataset.state.startsWith('ok')).length === 0; } });
+$('getStarter').onclick = () => { $('dnote').textContent = ''; api.send('dl', cat.voices.filter(v => v.starter).map(v => v.id)); };
+$('getAll').onclick = () => { $('dnote').textContent = ''; api.send('dl', cat.voices.map(v => v.id)); };
+$('pick').onclick = async () => { $('dnote').textContent = await api.add(false) || ''; c = await api.get(); voiceList(); };
+function showPage(name) {
+  for (const m of document.querySelectorAll('nav button[data-page]')) { m.toggleAttribute('aria-current', false); $(m.dataset.page).hidden = m.dataset.page !== name; }
+  document.querySelector(`nav button[data-page=${name}]`).setAttribute('aria-current', 'page');
+  if (name === 'download') loadCatalog();
+}
+const q = new URLSearchParams(location.search);
+if (q.get('first')) $('first').hidden = false;
+if (q.get('page')) showPage(q.get('page'));
+api.on('page', p => p && showPage(p));
+
+</script>

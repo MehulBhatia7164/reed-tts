@@ -1,0 +1,6 @@
+Delete these old files from your project folder (they are no longer used):
+kokoro.js
+kokoro-worker.js
+engine.js
+hindi.js
+Then run:  npm install   (removes the unused unbzip2-stream package)
