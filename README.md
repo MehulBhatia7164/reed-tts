@@ -3,7 +3,7 @@
 **Select text anywhere, press `Ctrl+Alt+S`, and a little desktop character reads it aloud.**
 Fully offline after the voices are downloaded. English, Hindi and Hinglish (Hindi written in English letters).
 
-> Replace the images below with your screenshots (see `docs/images/`).
+
 
 | Model | Voice |
 |---|---|
